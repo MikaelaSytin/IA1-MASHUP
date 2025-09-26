@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Country + Weather</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      min-height: 100vh;
+      background-color: #f4f4f9;
+      margin: 0;
+      padding: 20px;
+    }
+    h1 {
+      color: #333;
+    }
+    .search-box {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    input {
+      padding: 8px;
+      border: 1px solid #ccc;
+      border-radius: 5px;
+    }
+    button {
+      background-color: #007bff;
+      color: white;
+      border: none;
+      padding: 8px 15px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    button:hover {
+      background-color: #0056b3;
+    }
+    table {
+      border-collapse: collapse;
+      width: 80%;
+      max-width: 600px;
+      background: white;
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+    th, td {
+      padding: 10px;
+      border: 1px solid #ddd;
+      text-align: center;
+    }
+    .message {
+      margin-top: 10px;
+      color: red;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+  <h1>Country + Weather</h1>
+
+  <div class="search-box">
+    <input type="text" id="countryInput" placeholder="Type a country name...">
+    <button onclick="fetchCountryData()">Fetch Data</button>
+  </div>
+
+  <div id="message" class="message"></div>
+  <div id="loading"></div>
+  <table id="dataTable" style="display: none;">
+    <thead>
+      <tr>
+        <th>Country</th>
+        <th>Capital</th>
+        <th>Population</th>
+        <th>Temperature (°C)</th>
+      </tr>
+    </thead>
+    <tbody id="tableBody"></tbody>
+  </table>
+
+  <script>
+    async function fetchCountryData() {
+      const countryName = document.getElementById("countryInput").value.trim();
+      const message = document.getElementById("message");
+      const loading = document.getElementById("loading");
+      const table = document.getElementById("dataTable");
+      const tableBody = document.getElementById("tableBody");
+
+      message.textContent = "";
+      loading.textContent = "";
+      table.style.display = "none";
+      tableBody.innerHTML = "";
+
+      if (!countryName) {
+        message.textContent = "Please type a country name.";
+        return;
+      }
+
+      try {
+        loading.textContent = "Loading...";
+        // Fetch country data
+        const countryRes = await fetch(`https://restcountries.com/v3.1/name/${countryName}`);
+        if (!countryRes.ok) throw new Error("Country not found");
+        const countryData = await countryRes.json();
+
+        const country = countryData[0];
+        if (!country.capital) throw new Error("No capital found for this country");
+
+        // Fetch weather data using capital city
+        const capital = country.capital[0];
+        const weatherRes = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${country.latlng[0]}&longitude=${country.latlng[1]}&current_weather=true`);
+        if (!weatherRes.ok) throw new Error("Failed to fetch weather");
+        const weatherData = await weatherRes.json();
+
+        const temperature = weatherData.current_weather?.temperature ?? "N/A";
+
+        // Display data
+        const row = `
+          <tr>
+            <td>${country.name.common}</td>
+            <td>${capital}</td>
+            <td>${country.population.toLocaleString()}</td>
+            <td>${temperature}°C</td>
+          </tr>
+        `;
+        tableBody.innerHTML = row;
+        table.style.display = "table";
+      } catch (error) {
+        message.textContent = error.message;
+      } finally {
+        loading.textContent = "";
+      }
+    }
+  </script>
+</body>
+</html>
